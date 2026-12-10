@@ -51,19 +51,19 @@ function Player(){
  const play=()=>audio.current?.play().catch(()=>setPlaying(false));
  useEffect(()=>{
    const player=audio.current!;
-   let frame=0, last=performance.now(), target=false;
+   let frame=0, last=performance.now(), target=false, level=1;
    function fade(now:number){
      const step=Math.min(1,(now-last)/450);last=now;
      if(target!==active.current){
-       player.volume=Math.max(0,player.volume-step);
-       if(player.volume===0||player.paused){
+       level=Math.max(0,level-step);player.volume=level;
+       if(level===0||player.paused){
          if(!active.current)position.current=player.currentTime;
          active.current=target;setFinale(target);
          player.src=target?'/media/birthday-music-box.mp3':'/media/rearrange-my-world.mp3';
          player.currentTime=target?0:position.current;
          if(wanted.current)play();
        }
-     }else{player.volume=Math.min(1,player.volume+step);if(player.volume===1)return}
+     }else{level=Math.min(1,level+step);player.volume=level;if(level===1)return}
      frame=requestAnimationFrame(fade);
    }
    const observer=new IntersectionObserver(([entry])=>{target=entry.isIntersecting;cancelAnimationFrame(frame);last=performance.now();frame=requestAnimationFrame(fade)},{rootMargin:'0px 0px -35% 0px'});
