@@ -29,14 +29,25 @@ nav{display:flex;align-items:center;justify-content:center;gap:.6rem;margin-top:
 .enter{animation:enter .6s ease both}
 @keyframes enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.enter,#photo.enter{animation:none}}
+main{background-color:#efe7d7;background-image:repeating-linear-gradient(0deg,transparent 0 3px,#55361c06 4px),radial-gradient(ellipse at top left,#fff8ea,transparent 70%);color:#352a24;overflow:hidden}
+#welcome{position:relative;isolation:isolate;padding-top:clamp(180px,34svh,340px)}
+.coverprints{position:absolute;top:0;left:50%;width:min(67vw,290px);height:clamp(150px,29svh,285px);transform:translateX(-50%);perspective:800px}
+.coverprints img{position:absolute;left:16%;height:100%;width:70%;object-fit:cover;border:7px solid ivory;border-bottom-width:19px;box-shadow:0 8px 15px #37201830;transform:translateX(var(--x)) rotate(var(--r));animation:deal 1.1s cubic-bezier(.17,.8,.24,1) backwards}
+.coverprints img:nth-child(1){--x:-33%;--r:-16deg}.coverprints img:nth-child(2){--x:36%;--r:13deg;animation-delay:.12s}.coverprints img:nth-child(3){--x:0%;--r:-3deg;animation-delay:.24s}
+@keyframes deal{from{opacity:0;transform:translateY(-50px) rotate(-25deg) scale(.85)}}
+h1{font-size:clamp(3.3rem,9vw,6rem)}em,.eyebrow,#count{color:#934333}.primary,button{background:#65352c;color:#fff6df;border:0}.primary{padding-inline:1.7rem}
+#story{width:min(93%,430px)}#frame.has-photo{display:flex;flex-direction:column;align-items:center;justify-content:start;background:#fffaf0;padding:12px 12px 18px;border:0;border-radius:2px;box-shadow:4px 10px 24px #33231432;transform:rotate(-1.2deg);min-height:0}
+#frame.has-photo::after{display:none}#photo{display:block;position:relative;inset:auto;height:clamp(170px,45svh,490px);width:100%;background:#ede4d5;z-index:auto}#words{padding:12px 8px 0}h2{font-size:clamp(2rem,7vw,3.4rem)}#caption{font:italic 1rem/1.4 Georgia,serif;margin:.55rem auto 0}
+#frame:has(#photo.enter){transform-origin:left center}#photo.enter{animation:turn .85s cubic-bezier(.17,.76,.25,1)}@keyframes turn{from{opacity:.2;transform:perspective(800px) rotateY(-32deg) translateX(14%);filter:brightness(.8)}}
+#ending{padding:2rem 1.5rem;background:repeating-linear-gradient(#fffaee 0 29px,#dccfba 30px);box-shadow:3px 9px 26px #34261725;animation:unfold .85s both}.letter{font:italic 1.2rem/1.56 Georgia,serif}@keyframes unfold{from{opacity:0;transform:perspective(700px) rotateX(-28deg) translateY(28px)}}@media(prefers-reduced-motion:reduce){*,#photo.enter{animation:none!important}}
 </style>
 </head>
 <body>
 <main>
 <section id="welcome">
-<p class="eyebrow">Happy birthday, Andriana</p>
-<h1>I made something <em>for you.</em></h1>
-<button id="open" class="primary">Open your surprise</button>
+<div class="coverprints" aria-hidden="true"><img alt="" src="https://andriana-birthday.vercel.app/photos/3.webp"><img alt="" src="https://andriana-birthday.vercel.app/photos/5.webp"><img alt="" src="https://andriana-birthday.vercel.app/photos/1.webp"></div><p class="eyebrow">A birthday album for Andriana</p>
+<h1>Dear <em>Andriana,</em></h1>
+<button id="open" class="primary">Open your album</button>
 </section>
 <section id="story" hidden aria-label="Birthday slideshow">
 <div id="frame">
@@ -55,7 +66,7 @@ nav{display:flex;align-items:center;justify-content:center;gap:.6rem;margin-top:
 </nav>
 </section>
 <section id="ending" hidden>
-<p class="eyebrow">A note from Basco</p>
+<p class="eyebrow">From Basco, with love</p>
 <h2 id="letter-title" tabindex="-1">Happy birthday, <em>Andriana.</em></h2>
 <p class="letter">I’m really glad I get to call you my friend. I hope this year brings you the kind of joy that shows up on ordinary days and gives you something to smile about long after they’re over.</p>
 <p class="letter">I’m rooting for you, always.<br>Basco</p>
