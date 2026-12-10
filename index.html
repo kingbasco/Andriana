@@ -19,6 +19,8 @@ button:focus-visible{outline:3px solid #ffd0bb;outline-offset:4px}
 .primary{background:#ffd0bb;color:#321c27;margin-top:1rem}
 #frame{isolation:isolate;position:relative;overflow:hidden;display:grid;place-items:end center;min-height:min(58dvh,520px);padding:2rem 1.3rem;border:1px solid #e6ad9a66;border-radius:2rem;background:radial-gradient(ellipse at 50% 10%,#ad6470,#422437 55%,#22121d);touch-action:pan-y}
 #frame.has-photo{background:#24131c}
+#photo.enter{animation:photo-in .7s ease both}
+@keyframes photo-in{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
 #photo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:-2}
 #frame.has-photo::after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(transparent,#150a12ed);z-index:-1}
 #caption,.letter{line-height:1.6;max-width:37ch;margin:.8rem auto}
@@ -26,7 +28,7 @@ nav{display:flex;align-items:center;justify-content:center;gap:.6rem;margin-top:
 #count{color:#ffd0bb;font-variant-numeric:tabular-nums}
 .enter{animation:enter .6s ease both}
 @keyframes enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){.enter{animation:none}}
+@media(prefers-reduced-motion:reduce){.enter,#photo.enter{animation:none}}
 </style>
 </head>
 <body>
@@ -64,11 +66,37 @@ nav{display:flex;align-items:center;justify-content:center;gap:.6rem;margin-top:
 </main>
 <script>
 const slides = [
-  { title: 'Today is yours.', note: 'I hope you get to spend it doing the things that make you happiest.' },
-  { title: 'I’m glad we’re friends.', note: 'I wanted to make you something you could come back to whenever you need a smile.' },
-  { title: 'One last thing…', note: 'I wrote you a little note.' }
+  {
+    "title": "Today is yours.",
+    "note": "I hope you feel celebrated in all the little ways that matter to you.",
+    "photo": "https://andriana-birthday.vercel.app/photos/1.webp",
+    "alt": "Andriana"
+  },
+  {
+    "title": "I’m glad we’re friends.",
+    "note": "Some people make an ordinary day better just by being part of it. You’re one of those people.",
+    "photo": "https://andriana-birthday.vercel.app/photos/2.webp",
+    "alt": "Andriana"
+  },
+  {
+    "title": "Here’s to more good days.",
+    "note": "More laughter, more little adventures, and more stories we’ll bring up years from now.",
+    "photo": "https://andriana-birthday.vercel.app/photos/3.webp",
+    "alt": "Andriana"
+  },
+  {
+    "title": "I’m rooting for you.",
+    "note": "I hope this year gives you more reasons to be proud of yourself.",
+    "photo": "https://andriana-birthday.vercel.app/photos/4.webp",
+    "alt": "Andriana"
+  },
+  {
+    "title": "One last thing…",
+    "note": "I wrote you a little birthday note.",
+    "photo": "https://andriana-birthday.vercel.app/photos/5.webp",
+    "alt": "Andriana"
+  }
 ];
-// Add photo and alt properties to each slide when the photos are ready.
 const song = '';
 const get = id => document.getElementById(id);
 const audio = get('sound');
@@ -124,6 +152,9 @@ function show(position) {
   if (slide.photo) {
     photo.src = slide.photo;
     photo.alt = slide.alt || '';
+    photo.classList.remove('enter');
+    void photo.offsetWidth;
+    photo.classList.add('enter');
   }
   get('title').textContent = slide.title;
   get('caption').textContent = slide.note;
