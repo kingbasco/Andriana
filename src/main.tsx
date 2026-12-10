@@ -46,35 +46,20 @@ function Cake({out=false}:{out?:boolean}){
 }
 function Player(){
  const audio=useRef<HTMLAudioElement>(null);const [playing,setPlaying]=useState(false),[time,setTime]=useState(0),[length,setLength]=useState(0);
- const [finale,setFinale]=useState(false);
- const wanted=useRef(true), active=useRef(false),position=useRef(0);
+ const wanted=useRef(true);
  const play=()=>audio.current?.play().catch(()=>setPlaying(false));
  useEffect(()=>{
    const player=audio.current!;
-   let frame=0, last=performance.now(), target=false, level=1;
-   function fade(now:number){
-     const step=Math.min(1,(now-last)/450);last=now;
-     if(target!==active.current){
-       level=Math.max(0,level-step);player.volume=level;
-       if(level===0||player.paused){
-         if(!active.current)position.current=player.currentTime;
-         active.current=target;setFinale(target);
-         player.src=target?'/media/birthday-music-box.mp3':'/media/rearrange-my-world.mp3';
-         player.currentTime=target?0:position.current;
-         if(wanted.current)play();
-       }
-     }else{level=Math.min(1,level+step);player.volume=level;if(level===1)return}
-     frame=requestAnimationFrame(fade);
+   function unlock(e:Event){
+     if ((e.target as Element)?.closest?.('video,.transport')) return;
+     if (wanted.current && player.paused) play();
    }
-   const observer=new IntersectionObserver(([entry])=>{target=entry.isIntersecting;cancelAnimationFrame(frame);last=performance.now();frame=requestAnimationFrame(fade)},{rootMargin:'0px 0px -35% 0px'});
-   observer.observe(document.getElementById('birthday-wish')!);
-   function unlock(e:Event){if((e.target as Element)?.closest('video,.transport'))return;if(wanted.current)play();window.removeEventListener('click',unlock)}
    function videoStarted(e:Event){if(e.target instanceof HTMLVideoElement){wanted.current=false;player.pause()}}
-   window.addEventListener('click',unlock);document.addEventListener('play',videoStarted,true);play();
-   return()=>{observer.disconnect();cancelAnimationFrame(frame);window.removeEventListener('click',unlock);document.removeEventListener('play',videoStarted,true)};
+   window.addEventListener('click',unlock);window.addEventListener('keydown',unlock);document.addEventListener('play',videoStarted,true);play();
+   return()=>{window.removeEventListener('keydown',unlock);window.removeEventListener('click',unlock);document.removeEventListener('play',videoStarted,true)};
  },[]);
  const stamp=(n:number)=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');
- return <div className="record"><img src={portraits[0]} alt=""/><div><b>{finale?'Happy Birthday':'Rearrange My World'}</b><small>{finale?'Music box':'For Andriana'}</small></div><div className="transport"><button aria-label="Restart soundtrack" onClick={()=>{audio.current!.currentTime=0}}>‹</button><button aria-label={playing?'Pause soundtrack':'Play soundtrack'} onClick={()=>{wanted.current=!playing;if(playing)audio.current?.pause();else play()}}>{playing?'Ⅱ':'▶'}</button><button aria-label="Skip forward ten seconds" onClick={()=>audio.current!.currentTime=Math.min(length,time+10)}>›</button></div><label>{stamp(time)}<input aria-label="Soundtrack position" type="range" min="0" max={length||1} step=".1" value={time} onChange={e=>audio.current!.currentTime=Number(e.target.value)}/>{stamp(length)}</label><audio ref={audio} preload="metadata" loop onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onTimeUpdate={e=>setTime(e.currentTarget.currentTime)} onLoadedMetadata={e=>setLength(e.currentTarget.duration)} src="/media/rearrange-my-world.mp3"/></div>
+ return <div className="record"><img src={portraits[0]} alt=""/><div><b>Rearrange My World</b><small>For Andriana</small></div><div className="transport"><button aria-label="Restart soundtrack" onClick={()=>{audio.current!.currentTime=0}}>‹</button><button aria-label={playing?'Pause soundtrack':'Play soundtrack'} onClick={()=>{wanted.current=!playing;if(playing)audio.current?.pause();else play()}}>{playing?'Ⅱ':'▶'}</button><button aria-label="Skip forward ten seconds" onClick={()=>audio.current!.currentTime=Math.min(length,time+10)}>›</button></div><label>{stamp(time)}<input aria-label="Soundtrack position" type="range" min="0" max={length||1} step=".1" value={time} onChange={e=>audio.current!.currentTime=Number(e.target.value)}/>{stamp(length)}</label><audio ref={audio} autoPlay preload="auto" loop onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onTimeUpdate={e=>setTime(e.currentTarget.currentTime)} onLoadedMetadata={e=>setLength(e.currentTarget.duration)} src="/media/rearrange-my-world.mp3"/></div>
 }
 function DragPhoto({index,raise}:{index:number,raise:()=>number}){
  const el=useRef<HTMLDivElement>(null);const position=useRef({x:((index%4)-1.5)*Math.min(window.innerWidth*.16,175),y:(Math.floor(index/4)-1)*Math.min(110,window.innerWidth*.17)+[6,-12,18,-6][index%4]});const grab=useRef<{x:number,y:number,id:number}|null>(null);
