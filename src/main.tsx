@@ -51,6 +51,7 @@ function DragPhoto({index,raise}:{index:number,raise:()=>number}){
 function Memories(){const layer=useRef(6);return <Section sheet={1}><small>01 / BIRTHDAY MEMORIES</small><h2>A day worth celebrating</h2><p>Drag the prints aside to find your note.</p><div className="pile"><p className="script">I’m so glad we get to be friends.</p>{portraits.map((_,i)=><DragPhoto key={i} index={i} raise={()=>++layer.current}/>)}</div></Section>}
 function Card({i}:{i:number}){const [open,set]=useState(false);return <button className={'flip '+(open?'on':'')} aria-pressed={open} aria-label={open?wishes[i]:'Reveal wish '+(i+1)} onClick={()=>set(!open)}><span className="front"><img src={portraits[i+1]} alt="Andriana"/><em>{["A day to remember","More of this joy","Here’s to you"][i]}</em></span><span className="back">{wishes[i]}</span></button>}
 function Clothesline(){
+ useEffect(()=>{if(window.location.hash==='#photo-clothesline'){const frame=requestAnimationFrame(()=>document.getElementById('photo-clothesline')?.scrollIntoView());return ()=>cancelAnimationFrame(frame);}},[]);
  const [paused,setPaused]=useState(false);
  return <div id="photo-clothesline" className={"clothesline"+(paused?" still":"")} aria-label="Hanging birthday photographs"><div className="running-line">{[0,1].map(copy=><div className="photo-run" key={copy} aria-hidden={copy===1}>{portraits.map((_,i)=><Photo key={i} index={i}/>)}</div>)}</div><button className="line-toggle" aria-pressed={paused} onClick={()=>setPaused(!paused)}>{paused?"Move photos":"Pause photos"}</button></div>
 }
