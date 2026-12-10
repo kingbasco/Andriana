@@ -46,20 +46,29 @@ function Cake({out=false}:{out?:boolean}){
 }
 function Player(){
  const audio=useRef<HTMLAudioElement>(null);const [playing,setPlaying]=useState(false),[time,setTime]=useState(0),[length,setLength]=useState(0);
- const wanted=useRef(true);
- const play=()=>audio.current?.play().catch(()=>setPlaying(false));
+ const wanted=useRef(true), starting=useRef(false);
+ const play=()=>{
+   const player=audio.current;
+   if(!player||!player.paused||starting.current)return;
+   starting.current=true;
+   player.volume=1;
+   void player.play().catch(()=>setPlaying(false)).finally(()=>{starting.current=false});
+ };
  useEffect(()=>{
    const player=audio.current!;
+   player.volume=1;
+   function removeUnlock(){window.removeEventListener('click',unlock);window.removeEventListener('keydown',unlock)}
    function unlock(e:Event){
      if ((e.target as Element)?.closest?.('video,.transport')) return;
      if (wanted.current && player.paused) play();
    }
    function videoStarted(e:Event){if(e.target instanceof HTMLVideoElement){wanted.current=false;player.pause()}}
+   player.addEventListener('playing',removeUnlock,{once:true});
    window.addEventListener('click',unlock);window.addEventListener('keydown',unlock);document.addEventListener('play',videoStarted,true);play();
-   return()=>{window.removeEventListener('keydown',unlock);window.removeEventListener('click',unlock);document.removeEventListener('play',videoStarted,true)};
+   return()=>{removeUnlock();player.removeEventListener('playing',removeUnlock);document.removeEventListener('play',videoStarted,true)};
  },[]);
  const stamp=(n:number)=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');
- return <div className="record"><img src={portraits[0]} alt=""/><div><b>Rearrange My World</b><small>For Andriana</small></div><div className="transport"><button aria-label="Restart soundtrack" onClick={()=>{audio.current!.currentTime=0}}>‹</button><button aria-label={playing?'Pause soundtrack':'Play soundtrack'} onClick={()=>{wanted.current=!playing;if(playing)audio.current?.pause();else play()}}>{playing?'Ⅱ':'▶'}</button><button aria-label="Skip forward ten seconds" onClick={()=>audio.current!.currentTime=Math.min(length,time+10)}>›</button></div><label>{stamp(time)}<input aria-label="Soundtrack position" type="range" min="0" max={length||1} step=".1" value={time} onChange={e=>audio.current!.currentTime=Number(e.target.value)}/>{stamp(length)}</label><audio ref={audio} autoPlay preload="auto" loop onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onTimeUpdate={e=>setTime(e.currentTarget.currentTime)} onLoadedMetadata={e=>setLength(e.currentTarget.duration)} src="/media/rearrange-my-world.mp3"/></div>
+ return <div className="record"><img src={portraits[0]} alt=""/><div><b>Rearrange My World</b><small>For Andriana</small></div><div className="transport"><button aria-label="Restart soundtrack" onClick={()=>{audio.current!.currentTime=0}}>‹</button><button aria-label={playing?'Pause soundtrack':'Play soundtrack'} onClick={()=>{wanted.current=!playing;if(playing)audio.current?.pause();else play()}}>{playing?'Ⅱ':'▶'}</button><button aria-label="Skip forward ten seconds" onClick={()=>audio.current!.currentTime=Math.min(length,time+10)}>›</button></div><label>{stamp(time)}<input aria-label="Soundtrack position" type="range" min="0" max={length||1} step=".1" value={time} onChange={e=>audio.current!.currentTime=Number(e.target.value)}/>{stamp(length)}</label><audio ref={audio} preload="auto" loop onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onTimeUpdate={e=>setTime(e.currentTarget.currentTime)} onLoadedMetadata={e=>setLength(e.currentTarget.duration)} src="/media/rearrange-my-world.mp3"/></div>
 }
 function DragPhoto({index,raise}:{index:number,raise:()=>number}){
  const el=useRef<HTMLDivElement>(null);const position=useRef({x:((index%4)-1.5)*Math.min(window.innerWidth*.16,175),y:(Math.floor(index/4)-1)*Math.min(110,window.innerWidth*.17)+[6,-12,18,-6][index%4]});const grab=useRef<{x:number,y:number,id:number}|null>(null);
@@ -82,7 +91,7 @@ function Clothesline(){
 function Finale(){const [done,setDone]=useState(false),[hint,setHint]=useState(''),[listening,setListening]=useState(false);const cancel=useRef(()=>{});const finished=useRef(false);
  function celebrate(){finished.current=true;cancel.current();setDone(true);setHint('May your wish come true, Andriana. With love, Ayobami.')}
  useEffect(()=>()=>{finished.current=true;cancel.current()},[]);
- async function listen(){setListening(true);try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});const closeTracks=()=>stream.getTracks().forEach(t=>t.stop());if(finished.current){closeTracks();return}cancel.current=closeTracks;const ctx=new AudioContext();let frame=0;const timeout=window.setTimeout(()=>{cancel.current();setListening(false);setHint('Try again or tap the candle button.')},12000);cancel.current=()=>{clearTimeout(timeout);cancelAnimationFrame(frame);closeTracks();if(ctx.state!=='closed')void ctx.close();};await ctx.resume();if(finished.current)return;const meter=ctx.createAnalyser();ctx.createMediaStreamSource(stream).connect(meter);const data=new Uint8Array(meter.fftSize);setHint('Blow gently towards your microphone.');function sample(){meter.getByteTimeDomainData(data);if(data.reduce((sum,n)=>sum+(n-128)**2,0)/data.length>180)celebrate();else frame=requestAnimationFrame(sample)}sample()}catch{cancel.current();if(!finished.current){setListening(false);setHint('Tap the candle button to make your wish.')}}}
+ async function listen(){setListening(true);try{const stream=await navigator.mediaDevices.getUserMedia({audio:{autoGainControl:false,echoCancellation:false,noiseSuppression:false}});const closeTracks=()=>stream.getTracks().forEach(t=>t.stop());if(finished.current){closeTracks();return}cancel.current=closeTracks;const ctx=new AudioContext();let frame=0;const timeout=window.setTimeout(()=>{cancel.current();setListening(false);setHint('Try again or tap the candle button.')},12000);cancel.current=()=>{clearTimeout(timeout);cancelAnimationFrame(frame);closeTracks();if(ctx.state!=='closed')void ctx.close();};await ctx.resume();if(finished.current)return;const meter=ctx.createAnalyser();ctx.createMediaStreamSource(stream).connect(meter);const data=new Uint8Array(meter.fftSize);setHint('Blow gently towards your microphone.');function sample(){meter.getByteTimeDomainData(data);if(data.reduce((sum,n)=>sum+(n-128)**2,0)/data.length>180)celebrate();else frame=requestAnimationFrame(sample)}sample()}catch{cancel.current();if(!finished.current){setListening(false);setHint('Tap the candle button to make your wish.')}}}
  return <Section sheet={4}><small>04 / MAKE A WISH</small><h2>One more birthday surprise</h2><Clothesline/><div className={'final-stage '+(done?'unlit':'lit')}><Cake out={done}/></div>{done&&<button onClick={()=>{finished.current=false;setDone(false);setListening(false);setHint('')}}>Light the candles again</button>}{!done&&<div><button onClick={celebrate}>Make a wish</button> <button disabled={listening} onClick={listen}>Use my microphone</button></div>}<p aria-live="polite">{hint}</p><p className="closing-wish">Hope your birthday is filled with everything you love.</p></Section>}
 function Album(){return <><Section sheet={0}><small>A BIRTHDAY LETTER FROM AYOBAMI</small><h1>Happy Birthday!</h1><p className="script">Andriana, today is yours.</p><div className="stage"><Cake/>{[0,1,2,3].map(i=><Photo key={i} index={i}/>)}</div><Player/><p className="script">Scroll for your birthday wishes ↓</p></Section><Memories/><Section sheet={2}><small>02 / LITTLE WISHES</small><h2>Birthday wishes, just for you</h2><p>Turn each photograph over.</p><div className="cards">{wishes.map((w,i)=><Card key={w} i={i}/>)}</div></Section><Section sheet={3}><small>03 / A NOTE FOR YOU</small><article className="letter"><h2>Dear Andriana,</h2><p>I picked these pictures because I wanted you to see yourself the way a friend does. Someone worth celebrating, even on the most ordinary day.</p><p>I hope this next year gives you plenty of reasons to laugh, a little courage for the things you’ve been putting off, and good people to share it all with.</p><p>Happy birthday, my friend.<br/>Ayobami</p></article></Section><Finale/></>}
 createRoot(document.getElementById('root')!).render(<Album/>);
