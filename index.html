@@ -60,6 +60,7 @@ nav button,.primary,#ending button{border:1px solid #ddc8a14d;background:#302523
 @keyframes return-photo{from{opacity:0;transform:scale(1.04) translateX(-4%)}}
 ::view-transition-new(caption),::view-transition-new(letter){animation:rise .85s ease both}
 @keyframes rise{0%,15%{opacity:0;transform:translateY(12px)}100%{opacity:1;transform:none}}
+#gifts,#wish{color:#f8ead4}#gifts .eyebrow{color:#e9bd97}.packets{display:flex;justify-content:center;gap:12px;margin:2rem auto;flex-wrap:wrap}.packet{display:grid;place-items:center;width:clamp(80px,24vw,140px);aspect-ratio:3/4;border:0;border-radius:3px;background:linear-gradient(90deg,transparent 43%,#edbd85 44% 54%,transparent 55%),linear-gradient(0deg,transparent 43%,#edbd85 44% 51%,transparent 52%),var(--paper);color:#301c23;font:italic 1.25rem Georgia;transition:transform .65s,background-color .65s;box-shadow:0 9px 18px #0004}.packet[aria-pressed=true]{transform:rotate(-4deg);background:#f8dfba}.candle{position:relative;width:30px;height:115px;background:repeating-linear-gradient(45deg,#e0aa9a 0 9px,#fff0d9 10px 20px);margin:4rem auto 2rem;border-radius:5px}.candle i{position:absolute;bottom:100%;left:3px;width:24px;height:42px;background:#ffcf77;border-radius:85% 15% 60% 40%;box-shadow:0 0 38px #ffa541;animation:flicker 1.2s ease-in-out infinite alternate;transform-origin:bottom}.spent i{opacity:0;transition:opacity .5s}@keyframes flicker{to{transform:scale(.88,1.08) rotate(7deg)}}main>#tune{position:fixed;top:8px;right:10px;z-index:4;font-size:.75rem;background:#302321}#tune{background:transparent;border-color:#eac29c55;color:#f5d8b8}
 </style>
 </head>
 <body>
@@ -67,7 +68,7 @@ nav button,.primary,#ending button{border:1px solid #ddc8a14d;background:#302523
 <section id="welcome">
 <div class="coverprints" aria-hidden="true"><img alt="" src="https://andriana-birthday.vercel.app/photos/3.webp"><img alt="" src="https://andriana-birthday.vercel.app/photos/5.webp"><img alt="" src="https://andriana-birthday.vercel.app/photos/1.webp"></div><p class="eyebrow">A birthday album for Andriana</p>
 <h1>Dear <em>Andriana,</em></h1>
-<button id="open" class="primary">Open your album</button>
+<button id="tune" aria-pressed="false">Play birthday chimes ♫</button> <button id="open" class="primary">Begin the celebration</button>
 </section>
 <section id="story" hidden aria-label="Birthday slideshow">
 <div id="frame">
@@ -90,9 +91,12 @@ nav button,.primary,#ending button{border:1px solid #ddc8a14d;background:#302523
 <h2 id="letter-title" tabindex="-1">Happy birthday, <em>Andriana.</em></h2>
 <p class="letter">I’m really glad I get to call you my friend. I hope this year brings you the kind of joy that shows up on ordinary days and gives you something to smile about long after they’re over.</p>
 <p class="letter">I’m rooting for you, always.<br>Ayobami</p>
+<button id="wishes">Unwrap three wishes →</button>
 <button id="replay">Replay</button>
 <button id="ending-music" hidden>Mute music</button>
 </section>
+<section id="gifts" hidden><p class="eyebrow">For Andriana</p><h2>Three wishes to keep.</h2><p>Tap each ribbon to open a wish.</p><div class="packets"></div><button id="candles">Light the candle →</button></section>
+<section id="wish" hidden><div class="candle"><i></i></div><h2 tabindex="-1">Close your eyes, Andriana.</h2><p id="wish-note">Take a moment. This wish is just for you.</p><button id="blow">Blow out the candle</button><button hidden id="again">Open the album again</button></section>
 <audio id="sound" loop preload="none"></audio>
 </main>
 <script>
@@ -233,6 +237,30 @@ document.addEventListener('keydown', event => {
   if (event.key === 'ArrowLeft') show(index - 1);
   if (event.key === 'ArrowRight') show(index + 1);
 });
+
+function chapter(from,to) {
+  const swap=()=>{get(from).hidden=true;get(to).hidden=false;const heading=get(to).querySelector('h1,h2');heading.tabIndex=-1;heading.focus({preventScroll:true});};
+  if(document.startViewTransition && !reducedMotion.matches) document.startViewTransition(swap); else swap();
+}
+const wishes=['Laughter that catches you by surprise.','Time for the things you love.','People who show up for you.'];
+wishes.forEach((wish,i)=>{
+  const card=document.createElement('button');
+  card.className='packet';card.style.setProperty('--paper',['#b88284','#889784','#b69068'][i]);card.textContent=['Joy','Time','Love'][i];card.setAttribute('aria-pressed','false');
+  card.onclick=()=>{const open=card.getAttribute('aria-pressed')==='false';card.setAttribute('aria-pressed',String(open));card.textContent=open?wish:['Joy','Time','Love'][i];};
+  document.querySelector('.packets').append(card);
+});
+get('wishes').onclick=()=>chapter('ending','gifts');
+get('candles').onclick=()=>chapter('gifts','wish');
+get('blow').onclick=()=>{document.querySelector('.candle').classList.add('spent');get('wish').querySelector('h2').textContent='Happy birthday, Andriana.';get('wish-note').textContent='May the wish you just made find its way to you. With love, Ayobami.';get('blow').hidden=true;get('again').hidden=false;get('again').focus();};
+get('again').onclick=()=>location.reload();
+let chimes,loop;
+get('tune').onclick=async()=>{
+ if(loop){clearInterval(loop);loop=null;await chimes.suspend();get('tune').textContent='Play birthday chimes ♫';}
+ else{chimes ||= new (window.AudioContext||window.webkitAudioContext)();await chimes.resume();let beat=0;
+ const strike=()=>{const tone=chimes.createOscillator(),gain=chimes.createGain(),now=chimes.currentTime;tone.frequency.value=[392,493.88,587.33,493.88,440,523.25,659.25,523.25][beat++%8];gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.075,now+.02);gain.gain.exponentialRampToValueAtTime(.0001,now+1);tone.connect(gain).connect(chimes.destination);tone.start(now);tone.stop(now+1.01);};strike();loop=setInterval(strike,680);get('tune').textContent='Pause chimes ♫';}
+ get('tune').setAttribute('aria-pressed',String(Boolean(loop)));
+};
+get('open').addEventListener('click',()=>document.querySelector('main').append(get('tune')));
 </script>
 </body>
 </html>
