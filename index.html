@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>For Andriana</title>
+<style>
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:#211019;color:#fff4e7;font:16px system-ui,sans-serif}
+main{min-height:100dvh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 25%,#623247,#211019 72%)}
+section{width:min(100%,620px);text-align:center}
+.eyebrow{color:#efbba9;text-transform:uppercase;font-size:.72rem;letter-spacing:.28em}
+h1,h2{font-family:Georgia,serif;font-weight:400;line-height:.99;margin:.28em 0;font-size:clamp(3rem,11vw,7rem);text-wrap:balance}
+h2{font-size:clamp(2rem,7vw,4rem)}
+em{color:#efbba9}
+button{font:inherit;border:1px solid #e6ad9a66;border-radius:999px;background:#35202b;color:inherit;min-height:46px;padding:.6rem 1rem;cursor:pointer}
+button:focus-visible{outline:3px solid #ffd0bb;outline-offset:4px}
+.primary{background:#ffd0bb;color:#321c27;margin-top:1rem}
+#frame{isolation:isolate;position:relative;overflow:hidden;display:grid;place-items:end center;min-height:min(58dvh,520px);padding:2rem 1.3rem;border:1px solid #e6ad9a66;border-radius:2rem;background:radial-gradient(ellipse at 50% 10%,#ad6470,#422437 55%,#22121d);touch-action:pan-y}
+#frame.has-photo{background:#24131c}
+#photo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:-2}
+#frame.has-photo::after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(transparent,#150a12ed);z-index:-1}
+#caption,.letter{line-height:1.6;max-width:37ch;margin:.8rem auto}
+nav{display:flex;align-items:center;justify-content:center;gap:.6rem;margin-top:1rem;flex-wrap:wrap}
+#count{color:#ffd0bb;font-variant-numeric:tabular-nums}
+.enter{animation:enter .6s ease both}
+@keyframes enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.enter{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<section id="welcome">
+<p class="eyebrow">Happy birthday, Andriana</p>
+<h1>I made something <em>for you.</em></h1>
+<button id="open" class="primary">Open your surprise</button>
+</section>
+<section id="story" hidden aria-label="Birthday slideshow">
+<div id="frame">
+<img id="photo" hidden alt="">
+<div id="words" aria-live="polite">
+<h2 id="title" tabindex="-1"></h2>
+<p id="caption"></p>
+</div>
+</div>
+<nav aria-label="Slideshow controls">
+<button id="back" aria-label="Previous slide">←</button>
+<span id="count"></span>
+<button id="next" aria-label="Next slide">→</button>
+<button id="auto">Pause slides</button>
+<button id="music" hidden>Mute music</button>
+</nav>
+</section>
+<section id="ending" hidden>
+<p class="eyebrow">A note from Basco</p>
+<h2 id="letter-title" tabindex="-1">Happy birthday, <em>Andriana.</em></h2>
+<p class="letter">I’m really glad I get to call you my friend. I hope this year brings you the kind of joy that shows up on ordinary days and gives you something to smile about long after they’re over.</p>
+<p class="letter">I’m rooting for you, always.<br>Basco</p>
+<button id="replay">Replay</button>
+<button id="ending-music" hidden>Mute music</button>
+</section>
+<audio id="sound" loop preload="none"></audio>
+</main>
+<script>
+const slides = [
+  { title: 'Today is yours.', note: 'I hope you get to spend it doing the things that make you happiest.' },
+  { title: 'I’m glad we’re friends.', note: 'I wanted to make you something you could come back to whenever you need a smile.' },
+  { title: 'One last thing…', note: 'I wrote you a little note.' }
+];
+// Add photo and alt properties to each slide when the photos are ready.
+const song = '';
+const get = id => document.getElementById(id);
+const audio = get('sound');
+const musicButtons = [get('music'), get('ending-music')];
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let index = 0;
+let timer;
+let playing = !reducedMotion.matches;
+let touchStart;
+
+if (song) {
+  audio.src = song;
+  musicButtons.forEach(button => { button.hidden = false; });
+}
+
+function updateMusic() {
+  musicButtons.forEach(button => {
+    button.textContent = audio.paused ? 'Play music' : 'Mute music';
+  });
+}
+
+function playMusic() {
+  if (song) audio.play().then(updateMusic, updateMusic);
+}
+
+musicButtons.forEach(button => button.addEventListener('click', () => {
+  if (audio.paused) playMusic();
+  else { audio.pause(); updateMusic(); }
+}));
+
+function schedule() {
+  clearTimeout(timer);
+  get('auto').textContent = playing ? 'Pause slides' : 'Play slides';
+  if (playing && !get('story').hidden) timer = setTimeout(() => show(index + 1), 7000);
+}
+
+function show(position) {
+  index = Math.max(0, position);
+  const finished = index >= slides.length;
+  get('welcome').hidden = true;
+  get('story').hidden = finished;
+  get('ending').hidden = !finished;
+  if (finished) {
+    get('letter-title').focus();
+    schedule();
+    return;
+  }
+  const slide = slides[index];
+  const frame = get('frame');
+  const photo = get('photo');
+  photo.hidden = !slide.photo;
+  frame.classList.toggle('has-photo', Boolean(slide.photo));
+  if (slide.photo) {
+    photo.src = slide.photo;
+    photo.alt = slide.alt || '';
+  }
+  get('title').textContent = slide.title;
+  get('caption').textContent = slide.note;
+  get('count').textContent = (index + 1) + ' / ' + slides.length;
+  get('back').disabled = index === 0;
+  get('next').setAttribute('aria-label', index === slides.length - 1 ? 'Read birthday letter' : 'Next slide');
+  const words = get('words');
+  words.classList.remove('enter');
+  void words.offsetWidth;
+  words.classList.add('enter');
+  schedule();
+}
+
+get('open').onclick = () => { playMusic(); show(0); get('title').focus(); };
+get('replay').onclick = () => { show(0); get('title').focus(); };
+get('back').onclick = () => show(index - 1);
+get('next').onclick = () => show(index + 1);
+get('auto').onclick = () => { playing = !playing; schedule(); };
+get('frame').addEventListener('touchstart', event => {
+  touchStart = event.changedTouches[0].clientX;
+}, { passive: true });
+get('frame').addEventListener('touchend', event => {
+  const distance = event.changedTouches[0].clientX - touchStart;
+  if (Math.abs(distance) > 52) show(index + (distance < 0 ? 1 : -1));
+}, { passive: true });
+document.addEventListener('keydown', event => {
+  if (get('story').hidden) return;
+  if (event.key === 'ArrowLeft') show(index - 1);
+  if (event.key === 'ArrowRight') show(index + 1);
+});
+</script>
+</body>
+</html>
