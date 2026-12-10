@@ -40,6 +40,26 @@ h1{font-size:clamp(3.3rem,9vw,6rem)}em,.eyebrow,#count{color:#934333}.primary,bu
 #frame.has-photo::after{display:none}#photo{display:block;position:relative;inset:auto;height:clamp(170px,45svh,490px);width:100%;background:#ede4d5;z-index:auto}#words{padding:12px 8px 0}h2{font-size:clamp(2rem,7vw,3.4rem)}#caption{font:italic 1rem/1.4 Georgia,serif;margin:.55rem auto 0}
 #frame:has(#photo.enter){transform-origin:left center}#photo.enter{animation:turn .85s cubic-bezier(.17,.76,.25,1)}@keyframes turn{from{opacity:.2;transform:perspective(800px) rotateY(-32deg) translateX(14%);filter:brightness(.8)}}
 #ending{padding:2rem 1.5rem;background:repeating-linear-gradient(#fffaee 0 29px,#dccfba 30px);box-shadow:3px 9px 26px #34261725;animation:unfold .85s both}.letter{font:italic 1.2rem/1.56 Georgia,serif}@keyframes unfold{from{opacity:0;transform:perspective(700px) rotateX(-28deg) translateY(28px)}}@media(prefers-reduced-motion:reduce){*,#photo.enter{animation:none!important}}
+main{background:radial-gradient(ellipse at 48% 15%,#463328 0,#1d1819 58%,#100f12);color:#f8ead4}
+#welcome .eyebrow{color:#dfbd8c}h1 em{color:#ffdcad}#welcome h1{letter-spacing:-.055em}
+.coverprints img{border-color:#fff3df;box-shadow:0 14px 35px #0007}
+#frame.has-photo{color:#342a25;box-shadow:0 18px 45px #0006;transform:none;border-radius:1px;background:#fff3df}
+nav button,.primary,#ending button{border:1px solid #ddc8a14d;background:#302523;color:#f9e5c7}
+.primary{border-color:#e2c396;background:#f4dcb6;color:#30221d}
+#count{color:#e7ceab}#ending{color:#352823;text-align:left;padding:clamp(1.6rem,6vw,3.6rem);border-radius:1px}#ending .letter{margin-left:0}
+#ending h2{font-style:italic}#ending h2 em{color:#833f31}
+.coverprints img:last-child,#photo{view-transition-name:portrait}#words{view-transition-name:caption}#ending{view-transition-name:letter}
+@supports(view-transition-name:portrait){#photo.enter,#words.enter,#ending{animation:none}}
+::view-transition-group(portrait){animation-duration:850ms;animation-timing-function:cubic-bezier(.22,.68,.18,1)}
+::view-transition-image-pair(portrait){isolation:isolate;overflow:hidden}
+::view-transition-old(portrait){animation:leave .8s ease both}
+::view-transition-new(portrait){animation:arrive .85s cubic-bezier(.22,.68,.18,1) both}
+@keyframes leave{to{opacity:0;transform:scale(.97) translateX(-4%)}}
+@keyframes arrive{from{opacity:0;transform:scale(1.045) translateX(4%)}}
+:root[data-direction=back]::view-transition-new(portrait){animation-name:return-photo}
+@keyframes return-photo{from{opacity:0;transform:scale(1.04) translateX(-4%)}}
+::view-transition-new(caption),::view-transition-new(letter){animation:rise .85s ease both}
+@keyframes rise{0%,15%{opacity:0;transform:translateY(12px)}100%{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -66,10 +86,10 @@ h1{font-size:clamp(3.3rem,9vw,6rem)}em,.eyebrow,#count{color:#934333}.primary,bu
 </nav>
 </section>
 <section id="ending" hidden>
-<p class="eyebrow">From Basco, with love</p>
+<p class="eyebrow">From Ayobami, with love</p>
 <h2 id="letter-title" tabindex="-1">Happy birthday, <em>Andriana.</em></h2>
 <p class="letter">I’m really glad I get to call you my friend. I hope this year brings you the kind of joy that shows up on ordinary days and gives you something to smile about long after they’re over.</p>
-<p class="letter">I’m rooting for you, always.<br>Basco</p>
+<p class="letter">I’m rooting for you, always.<br>Ayobami</p>
 <button id="replay">Replay</button>
 <button id="ending-music" hidden>Mute music</button>
 </section>
@@ -144,7 +164,24 @@ function schedule() {
   if (playing && !get('story').hidden) timer = setTimeout(() => show(index + 1), 7000);
 }
 
+let changing = false;
 function show(position) {
+  if (changing) return;
+  clearTimeout(timer);
+  if (reducedMotion.matches || !document.startViewTransition) {
+    renderSlide(position);
+    return;
+  }
+  changing = true;
+  document.documentElement.dataset.direction = position < index ? 'back' : 'forward';
+  const transition = document.startViewTransition(() => {
+    renderSlide(position);
+    if (position === 0) get('title').focus({preventScroll:true});
+  });
+  transition.finished.finally(() => { changing = false; });
+}
+slides.forEach(slide => { const image = new Image(); image.src = slide.photo; });
+function renderSlide(position) {
   index = Math.max(0, position);
   const finished = index >= slides.length;
   get('welcome').hidden = true;
