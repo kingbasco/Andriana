@@ -1,8 +1,8 @@
 import {useEffect,useRef,useState,type CSSProperties,type ReactNode,type PointerEvent} from 'react';
 import {createRoot} from 'react-dom/client';
 import './style.css';
-declare const portraits:string[];
-const captions=['Birthday girl','A little joy','All smiles','My dear friend','Here’s to you'];
+const portraits=Array.from({length:12},(_,i)=>'/media/p'+(i+1)+'.webp');
+const captions=['Birthday girl','A little joy','All smiles','My dear friend','Here’s to you','Birthday memories','Just you','A favourite moment','Keep this one','Little joys','More good days','With love'];
 const wishes=['More days that feel like your favourite song.','Good news when you least expect it.','A year full of people who show up for you.'];
 function Photo({index}:{index:number}){return <figure><img draggable={false} src={portraits[index]} alt="Andriana"/><figcaption>{captions[index]}</figcaption></figure>}
 const stickerSheets = [
@@ -41,14 +41,17 @@ function Player(){
  return <div className="record"><img src={portraits[0]} alt=""/><div><b>For Andriana</b><small>Birthday soundtrack</small></div><div className="transport"><button aria-label="Restart soundtrack" onClick={()=>{audio.current!.currentTime=0}}>‹</button><button aria-label={playing?'Pause soundtrack':'Play soundtrack'} onClick={()=>playing?audio.current?.pause():play()}>{playing?'Ⅱ':'▶'}</button><button aria-label="Skip forward ten seconds" onClick={()=>audio.current!.currentTime=Math.min(length,time+10)}>›</button></div><label>{stamp(time)}<input aria-label="Soundtrack position" type="range" min="0" max={length||1} step=".1" value={time} onChange={e=>audio.current!.currentTime=Number(e.target.value)}/>{stamp(length)}</label><audio ref={audio} preload="metadata" loop onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onTimeUpdate={e=>setTime(e.currentTarget.currentTime)} onLoadedMetadata={e=>setLength(e.currentTarget.duration)} src="https://framerusercontent.com/assets/YKWbi5jL23WJ0PizTYn2yIuenQ.mp3"/></div>
 }
 function DragPhoto({index,raise}:{index:number,raise:()=>number}){
- const el=useRef<HTMLDivElement>(null);const position=useRef({x:(index-2)*Math.min(window.innerWidth*.115,140),y:[-58,64,-32,79,-56][index]});const grab=useRef<{x:number,y:number,id:number}|null>(null);
+ const el=useRef<HTMLDivElement>(null);const position=useRef({x:((index%4)-1.5)*Math.min(window.innerWidth*.16,175),y:(Math.floor(index/4)-1)*Math.min(110,window.innerWidth*.17)+[6,-12,18,-6][index%4]});const grab=useRef<{x:number,y:number,id:number}|null>(null);
  function paint(){el.current!.style.transform='translate3d('+position.current.x+'px,'+position.current.y+'px,0)'}
  useEffect(paint,[]);
  function start(e:PointerEvent<HTMLDivElement>){if(!e.isPrimary||e.button!==0)return;e.currentTarget.setPointerCapture(e.pointerId);e.currentTarget.style.zIndex=String(raise());grab.current={x:e.clientX-position.current.x,y:e.clientY-position.current.y,id:e.pointerId}}
  function move(e:PointerEvent<HTMLDivElement>){const g=grab.current;if(!g||g.id!==e.pointerId)return;position.current={x:e.clientX-g.x,y:e.clientY-g.y};paint()}
- return <div ref={el} tabIndex={0} role="button" aria-label={'Move photograph '+(index+1)+' aside'} className="photo-drag" style={{'--r':((index-2)*7)+'deg'} as CSSProperties} onPointerDown={start} onPointerMove={move} onLostPointerCapture={()=>grab.current=null} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();position.current.x=position.current.x>80?0:125;paint()}}}><Photo index={index}/></div>
+ return <div ref={el} tabIndex={0} role="button" aria-label={'Move photograph '+(index+1)+' aside'} className="photo-drag" style={{'--r':((index%5-2)*5)+'deg'} as CSSProperties} onPointerDown={start} onPointerMove={move} onLostPointerCapture={()=>grab.current=null} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();position.current.x=position.current.x>80?0:125;paint()}}}><Photo index={index}/></div>
 }
-function Memories(){const layer=useRef(6);return <Section sheet={1}><small>01 / BIRTHDAY MEMORIES</small><h2>A day worth celebrating</h2><p>Drag the prints aside to find your note.</p><div className="pile"><p className="script">I’m so glad we get to be friends.</p>{portraits.map((_,i)=><DragPhoto key={i} index={i} raise={()=>++layer.current}/>)}</div></Section>}
+function Films(){
+ return <div className="films">{[1,2,3].map(n=><figure key={n}><video controls playsInline preload="none" poster={'/media/v'+n+'.webp'} aria-label={'Birthday video '+n} onPlay={e=>document.querySelectorAll<HTMLMediaElement>('audio,video').forEach(m=>{if(m!==e.currentTarget)m.pause()})} src={'/media/v'+n+'.mp4'}/><figcaption>{['In motion','Another little moment','One more memory'][n-1]}</figcaption></figure>)}</div>
+}
+function Memories(){const layer=useRef(13);return <Section sheet={1}><small>01 / BIRTHDAY MEMORIES</small><h2>A day worth celebrating</h2><p>Drag the prints aside to find your note.</p><div className="pile"><p className="script">I’m so glad we get to be friends.</p>{portraits.map((_,i)=><DragPhoto key={i} index={i} raise={()=>++layer.current}/>)}</div><Films/></Section>}
 function Card({i}:{i:number}){const [open,set]=useState(false);return <button className={'flip '+(open?'on':'')} aria-pressed={open} aria-label={open?wishes[i]:'Reveal wish '+(i+1)} onClick={()=>set(!open)}><span className="front"><img src={portraits[i+1]} alt="Andriana"/><em>{["A day to remember","More of this joy","Here’s to you"][i]}</em></span><span className="back">{wishes[i]}</span></button>}
 function Clothesline(){
  useEffect(()=>{if(window.location.hash==='#photo-clothesline'){const frame=requestAnimationFrame(()=>document.getElementById('photo-clothesline')?.scrollIntoView());return ()=>cancelAnimationFrame(frame);}},[]);
